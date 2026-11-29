@@ -83,9 +83,12 @@ input[type=text],input[type=password],input[type=search]{width:100%;background:v
   <div id="toast"></div>
 </div>
 
+<script src="./deploy-config.js"></script>
 <script>
 const $ = id => document.getElementById(id);
 const el = (t, p = {}, ...k) => { const e = Object.assign(document.createElement(t), p); k.forEach(x => e.append(x)); return e; };
+const API_BASE = (window.EASYTALK_API_BASE || "").replace(/\/+$/, "");
+const apiUrl = path => new URL(path, (API_BASE || location.origin) + "/").href;
 function toast(t, ms = 2800) { const e = $("toast"); e.textContent = t; e.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove("on"), ms); }
 const SS = { get: k => { try { return sessionStorage.getItem(k); } catch (_) { return null; } }, set: (k, v) => { try { sessionStorage.setItem(k, v); } catch (_) {} } };
 let adminKey = SS.get("et_admin_key") || "", appToken = null;
@@ -99,7 +102,7 @@ function authHeaders(useToken) {
 }
 let useToken = false;
 async function adm(path, opts = {}) {
-  const r = await fetch(path, { ...opts, headers: { ...authHeaders(useToken), ...(opts.headers || {}) } });
+  const r = await fetch(apiUrl(path), { ...opts, headers: { ...authHeaders(useToken), ...(opts.headers || {}) } });
   let j = null; try { j = await r.json(); } catch (_) {}
   if (r.status === 403) { showLogin(); throw new Error((j && j.detail) || "Ruxsat yo'q"); }
   if (!r.ok) throw new Error((j && (Array.isArray(j.detail) ? j.detail[0].msg : j.detail)) || "Xato " + r.status);
@@ -111,7 +114,7 @@ async function tryEnter() {
     if (withToken && !appToken) continue;
     if (!withToken && !adminKey && location.hostname !== "localhost" && location.hostname !== "127.0.0.1") continue;
     useToken = withToken;
-    try { const r = await fetch("/api/admin/check", { headers: authHeaders(useToken) }); if (r.ok) { startPanel(); return true; } } catch (_) {}
+    try { const r = await fetch(apiUrl("/api/admin/check"), { headers: authHeaders(useToken) }); if (r.ok) { startPanel(); return true; } } catch (_) {}
   }
   return false;
 }
@@ -143,7 +146,7 @@ async function loadStats() {
 let all = [], filter = "all";
 async function loadWords() {
   try {
-    const [wl, extra] = await Promise.all([fetch("/api/signs/wordlist").then(r => r.json()), fetch("/api/signs/words").then(r => r.json())]);
+    const [wl, extra] = await Promise.all([fetch(apiUrl("/api/signs/wordlist")).then(r => r.json()), fetch(apiUrl("/api/signs/words")).then(r => r.json())]);
     all = wl.words;
     const slug = w => w.toLowerCase().replace(/[^a-z0-9]/g, "");
     const known = new Set(all.map(w => slug(w.word)));
@@ -172,7 +175,7 @@ let cur = null;
 function openSheet(w) {
   cur = w; $("sName").textContent = w.word; $("prog").classList.add("hidden"); $("pickLbl").classList.remove("hidden"); $("camLbl").classList.remove("hidden");
   const prev = $("sPrev"); prev.replaceChildren();
-  if (w.have && w.url) prev.append(w.type === "video" ? el("video", { src: w.url + "?t=" + Date.now(), controls: true, playsInline: true, muted: true, loop: true }) : el("img", { src: w.url + "?t=" + Date.now() }));
+  if (w.have && w.url) prev.append(w.type === "video" ? el("video", { src: apiUrl(w.url + "?t=" + Date.now()), controls: true, playsInline: true, muted: true, loop: true }) : el("img", { src: apiUrl(w.url + "?t=" + Date.now()) }));
   $("sInfo").textContent = w.have ? "Yangi fayl yuklasangiz eskisi almashtiriladi." : "Videosi hali yo'q. Telefon galereyasidan tanlang yoki hozir yozing (mp4, webm, gif).";
   $("sDel").classList.toggle("hidden", !w.have);
   $("sheetWrap").classList.remove("hidden");
@@ -186,7 +189,7 @@ function upload(file) {
   $("pickLbl").classList.add("hidden"); $("camLbl").classList.add("hidden");
   const fd = new FormData(); fd.append("file", file, file.name || "video");
   const x = new XMLHttpRequest();
-  x.open("POST", "/api/signs/words/" + encodeURIComponent(cur.word));
+  x.open("POST", apiUrl("/api/signs/words/" + encodeURIComponent(cur.word)));
   const h = authHeaders(useToken); Object.keys(h).forEach(k => x.setRequestHeader(k, h[k]));
   x.upload.onprogress = e => { if (e.lengthComputable) { fill.style.width = (e.loaded / e.total * 100) + "%"; $("sInfo").textContent = `Yuklanmoqda: ${(e.loaded / 1048576).toFixed(1)} / ${(e.total / 1048576).toFixed(1)} MB`; } };
   x.onload = () => {

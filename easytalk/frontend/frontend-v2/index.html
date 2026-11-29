@@ -195,10 +195,13 @@ h2{margin:6px 0 4px;font-size:20px}p.mut,.mut{color:var(--mut);font-size:13px}
   <div id="toast"></div>
 </div>
 
+<script src="./deploy-config.js"></script>
 <script>
 const $ = id => document.getElementById(id);
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); kids.forEach(k => e.append(k)); return e; };
-const wsUrl = p => (location.protocol === "https:" ? "wss://" : "ws://") + location.host + p;
+const API_BASE = (window.EASYTALK_API_BASE || "").replace(/\/+$/, "");
+const apiUrl = path => new URL(path, (API_BASE || location.origin) + "/").href;
+const wsUrl = path => { const url = new URL(path, (API_BASE || location.origin) + "/"); url.protocol = url.protocol === "https:" ? "wss:" : "ws:"; return url.href; };
 const LS = { get: k => { try { return localStorage.getItem(k); } catch (_) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (_) {} }, del: k => { try { localStorage.removeItem(k); } catch (_) {} } };
 let token = LS.get("et_token"), me = null;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -209,7 +212,7 @@ async function api(path, opts = {}) {
   const headers = { ...(opts.headers || {}) };
   if (token) headers.Authorization = "Bearer " + token;
   if (opts.json !== undefined) { headers["Content-Type"] = "application/json"; opts = { ...opts, body: JSON.stringify(opts.json), method: opts.method || "POST" }; }
-  const r = await fetch(path, { ...opts, headers });
+  const r = await fetch(apiUrl(path), { ...opts, headers });
   let j = null; try { j = await r.json(); } catch (_) {}
   if (r.status === 401 && token && !path.startsWith("/api/auth/")) { logout(); throw new Error("Qaytadan kiring"); }
   if (!r.ok) { const d = j && j.detail; throw new Error(Array.isArray(d) ? (d[0] && d[0].msg) || "Xato" : d || "Xato (" + r.status + ")"); }
@@ -368,7 +371,7 @@ function speak(text) {
   ttsBusy++;
   ttsQ = ttsQ.then(async () => {
     try {
-      const r = await fetch("/api/mix/speak", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: text.slice(0, 500) }) });
+      const r = await fetch(apiUrl("/api/mix/speak"), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: text.slice(0, 500) }) });
       if (!r.ok) throw new Error((await r.json()).detail || "Ovoz xatosi");
       const a = new Audio(URL.createObjectURL(await r.blob()));
       await new Promise(res => { a.onended = a.onerror = res; a.play().catch(res); });
@@ -395,9 +398,9 @@ class SignPlayer {
     this.busy = true;
     const go = () => this.next();
     let m, ms = 0;
-    if (it.type === "video") { m = el("video", { src: it.url, autoplay: true, muted: true, playsInline: true, onended: go, onerror: go }); ms = 20000; }
-    else if (it.type === "gif") { m = el("img", { src: it.url }); ms = 2400; }
-    else { m = el("img", { src: "/api/signs/spell.gif?text=" + encodeURIComponent(it.word.slice(0, 40)), onerror: go }); ms = Math.max(1800, it.letters.length * 1100 + 500); }
+  if (it.type === "video") { m = el("video", { src: apiUrl(it.url), autoplay: true, muted: true, playsInline: true, onended: go, onerror: go }); ms = 20000; }
+  else if (it.type === "gif") { m = el("img", { src: apiUrl(it.url) }); ms = 2400; }
+  else { m = el("img", { src: apiUrl("/api/signs/spell.gif?text=" + encodeURIComponent(it.word.slice(0, 40))), onerror: go }); ms = Math.max(1800, it.letters.length * 1100 + 500); }
     this.stage.replaceChildren(m, el("div", { className: "cap" }, el("span", { textContent: it.word + (it.type === "spelling" ? " (harf-harf)" : "") })));
     if (m.play) m.play && m.play().catch(() => {});
     this.t = setTimeout(go, ms);
