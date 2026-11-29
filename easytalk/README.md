@@ -34,7 +34,7 @@ yangi so'z/ibora qo'shish, foydalanuvchilar va statistika. Kirish: `.env` dagi `
 - **Imo tanish hali oddiy**: bir nechta barmoq holati va 28 harf. "Qo'l imosini to'liq tushunadi" degani emas. To'liq imo tili uchun so'zlar bo'yicha ko'p namuna va alohida model kerak.
 - Telegram/Eskiz/WhatsApp ulanishlari yozilgan, lekin **haqiqiy kalitlar bilan sinab ko'rilmagan** (kalitlarni kiritganingizda birinchi sinov sizda bo'ladi). Eskiz test hisobida faqat tasdiqlangan matn shabloni ketadi.
 - Suhbat **matn** sifatida saqlanadi (audio/video yozib olinmaydi).
-- Telefon raqam bilan kirganlarda email/parol yo'q. Eski `/api/users/*` endpointlari hali himoyasiz (pastdagi "Cheklovlar" bo'limiga qarang).
+- Telefon raqam bilan kirganlarda email/parol yo'q. `/api/users/{id}` endpointlari foydalanuvchi tokeni bilan faqat o'z profiliga, admin esa barcha foydalanuvchilarga kira oladi. `/api/users/` ro'yxati admin uchun.
 - Oflayn rejimda ovozni gapirtirayotganda mikrofon vaqtincha jim qilinadi (o'zining ovozini qayta "eshitmasligi" uchun).
 
 ---
@@ -156,9 +156,9 @@ Vosk modeli bo'lmasa, unga bog'liq testlar o'tkazib yuboriladi (skip).
 
 ## Cheklovlar (halol ro'yxat)
 
-- **Autentifikatsiya yo'q:** login token bermaydi, shuning uchun foydalanuvchi/tarjimani o'zgartirish va
-  o'chirish endpointlari hamma uchun ochiq. Internetga chiqarishdan oldin JWT kerak.
-  Shu sababli "foydalanuvchi sessiyalari" keshlanmagan: sessiya hali yo'q.
+- Email/parol login va ro'yxatdan o'tish javoblari bearer token ham beradi. `/api/users/{id}` faqat egasi yoki admin tomonidan boshqariladi; `/api/users/` ro'yxati admin bilan himoyalangan.
+- Tarjima o'qish ochiq qoladi, lekin tarjima yaratish, o'zgartirish va o'chirish admin kaliti/tokenini talab qiladi.
+- Admin kaliti yoki `ADMIN_PHONES` sozlanmagan bo'lsa, admin yozish amallari faqat bevosita lokal so'rovlar uchun ruxsat etiladi; internetga chiqarishda ulardan birini sozlang.
 - Imo aniqlash faqat oddiy barmoq holatlarini taniydi (salom, yo'q, yaxshi, bir...to'rt), to'liq imo tili emas.
 - gTTS o'zbekchani bilmaydi, turkcha ovoz ishlatiladi (`TTS_LANG`), internet kerak.
 - Rate limit IP bo'yicha: bir tarmoqdagi (masalan, universitet) ko'p foydalanuvchi bitta IP bo'lib ko'rinadi.

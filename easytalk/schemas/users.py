@@ -30,3 +30,8 @@ class UserOut(BaseModel):
     email: Optional[str] = None
     phone: Optional[str] = None
     created_at: Optional[datetime] = None
+
+
+class UserWithToken(UserOut):
+    """Eski email-parol API mijozlari uchun autentifikatsiya tokeni."""
+    token: str

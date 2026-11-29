@@ -7,6 +7,7 @@ from cache import cache
 from db import get_db
 from logger import client_ip, get_logger
 from models.translation import Translation
+from router.signs import require_admin
 from schemas.translations import CreateTranslation, TranslationOut, UpdateTranslation
 
 router = APIRouter()
@@ -21,6 +22,7 @@ def _key(translation_id: int) -> str:
 
 @router.post("/", response_model=TranslationOut, status_code=201)
 def create_translation(request: Request, translation: CreateTranslation, db: Session = Depends(get_db)):
+    require_admin(request)
     db_translation = Translation(**translation.model_dump())
     db.add(db_translation)
     db.commit()
@@ -52,6 +54,7 @@ def get_translation(translation_id: int, db: Session = Depends(get_db)):
 
 @router.put("/{translation_id}", response_model=TranslationOut)
 def update_translation(request: Request, translation_id: int, translation: UpdateTranslation, db: Session = Depends(get_db)):
+    require_admin(request)
     db_translation = db.query(Translation).filter(Translation.id == translation_id).first()
     if not db_translation:
         raise HTTPException(status_code=404, detail="Translation not found")
@@ -66,6 +69,7 @@ def update_translation(request: Request, translation_id: int, translation: Updat
 
 @router.delete("/{translation_id}")
 def delete_translation(request: Request, translation_id: int, db: Session = Depends(get_db)):
+    require_admin(request)
     db_translation = db.query(Translation).filter(Translation.id == translation_id).first()
     if not db_translation:
         raise HTTPException(status_code=404, detail="Translation not found")
